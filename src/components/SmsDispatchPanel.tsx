@@ -13,23 +13,10 @@ import {
 } from 'lucide-react'
 import type { AdvisoryThresholds, FieldRecord, SmsDispatchResult, SmsStatus } from '../types'
 import { FARMER_CONTACTS, ADVISORY_COLORS } from '../data/fields'
+import { buildSmsMessage, segmentsFor } from '../data/sms'
 import { dispatchSmsAdvisories } from '../api/services'
-import { USE_MOCK } from '../api/client'
+import { USE_MOCK, SMS_MODE } from '../api/client'
 import { DemoBadge, EmptyState, ProgressBar } from './ui'
-
-/** Compose the actual SMS text sent to a farmer for a field block */
-export function buildSmsMessage(field: FieldRecord): string {
-  return (
-    `ARKTECH ADV: ${field.id} ${field.crop} (${field.stage}). ` +
-    `8-day water deficit ${field.waterDeficitMm}mm. ` +
-    `${field.advisoryText} Priority: ${field.advisory.toUpperCase()}. ` +
-    `Mandya AOI. Reply STOP to opt out.`
-  )
-}
-
-function segmentsFor(text: string) {
-  return Math.max(1, Math.ceil(text.length / 160))
-}
 
 const STATUS_META: Record<SmsStatus, { icon: typeof Check; color: string; label: string }> = {
   Queued: { icon: Clock, color: 'text-amber-400', label: 'Queued' },
@@ -60,7 +47,10 @@ export default function SmsDispatchPanel({
 
   const eligible = useMemo(() => fields.filter((f) => f.waterDeficitMm > thresholds.noneMax), [fields, thresholds])
   const selectedFields = useMemo(() => fields.filter((f) => selected.has(f.id)), [fields, selected])
-  const totalSegments = selectedFields.reduce((s, f) => s + segmentsFor(buildSmsMessage(f)), 0)
+  const totalSegments = selectedFields.reduce(
+    (s, f) => s + segmentsFor(buildSmsMessage(f, FARMER_CONTACTS[f.id])),
+    0,
+  )
   const estCost = (totalSegments * 0.15).toFixed(2)
 
   const toggle = (id: string) => {
@@ -95,11 +85,18 @@ export default function SmsDispatchPanel({
     setPhase('sending')
     setRevealed(0)
     setResults({})
-    const messages = Object.fromEntries(selectedFields.map((f) => [f.id, buildSmsMessage(f)]))
+    const messages = Object.fromEntries(selectedFields.map((f) => [f.id, buildSmsMessage(f, FARMER_CONTACTS[f.id])]))
+    const recipients = Object.fromEntries(
+      selectedFields.map((f) => {
+        const c = FARMER_CONTACTS[f.id]
+        return [f.id, { farmer: c?.farmer ?? 'Farmer', phone: c?.phone ?? '' }]
+      }),
+    )
     const res = await dispatchSmsAdvisories({
       fieldIds: selectedFields.map((f) => f.id),
       messages,
       senderId: 'ARKTECH',
+      recipients,
     })
     // Reveal receipts row-by-row like a live gateway feed
     const map: Record<string, SmsDispatchResult> = {}
@@ -128,7 +125,7 @@ export default function SmsDispatchPanel({
           f.advisory,
           r?.status ?? 'Not sent',
           r?.messageId ?? '',
-          String(segmentsFor(buildSmsMessage(f))),
+          String(segmentsFor(buildSmsMessage(f, FARMER_CONTACTS[f.id]))),
         ]
       }),
     ]
@@ -159,11 +156,19 @@ export default function SmsDispatchPanel({
             SMS Advisory Dispatch · Farmer Alert Console
           </h3>
           <p className="mt-0.5 text-[11px] text-slate-500">
-            Per-block irrigation advisories delivered to registered farmers' phones · sender ID ARKTECH
+            Kannada + English advisory per monitored block · delivered to registered farmers' phones
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <DemoBadge label={USE_MOCK ? 'GATEWAY SIMULATED' : 'LIVE GATEWAY'} />
+          <DemoBadge
+            label={
+              SMS_MODE === 'twilio'
+                ? 'TWILIO · LIVE SMS'
+                : USE_MOCK
+                  ? 'GATEWAY SIMULATED'
+                  : 'LIVE GATEWAY'
+            }
+          />
         </div>
       </header>
 
@@ -172,7 +177,7 @@ export default function SmsDispatchPanel({
         <div className="space-y-3">
           <div>
             <p className="mb-1.5 font-mono text-[9px] tracking-[0.2em] text-slate-500 uppercase">
-              Message template · preview (FIELD-001)
+              Message template · Kannada + English (FIELD-001)
             </p>
             <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/[0.06] p-3">
               <div className="mb-2 flex items-center gap-2 border-b border-white/5 pb-2">
@@ -182,13 +187,13 @@ export default function SmsDispatchPanel({
                 <div className="text-[10px] leading-tight">
                   <p className="font-semibold text-slate-200">ARKTECH</p>
                   <p className="font-mono text-[8px] tracking-widest text-slate-500">
-                    DLT TRANSACTIONAL · AGRICULTURE
+                    ಕನ್ನಡ + ENGLISH · AGRICULTURE ADVISORY
                   </p>
                 </div>
               </div>
               {fields[0] ? (
-                <p className="font-mono text-[10px] leading-relaxed text-emerald-200/90">
-                  {buildSmsMessage(fields[0])}
+                <p className="font-mono text-[10px] leading-relaxed whitespace-pre-line text-emerald-200/90">
+                  {buildSmsMessage(fields[0], FARMER_CONTACTS[fields[0].id])}
                 </p>
               ) : (
                 <p className="text-[11px] text-slate-500">No fields in current filter</p>
@@ -364,7 +369,7 @@ export default function SmsDispatchPanel({
                           </p>
                         </td>
                         <td className="tabular px-2 py-2 text-right font-mono text-slate-400">
-                          {segmentsFor(buildSmsMessage(f))}
+                          {segmentsFor(buildSmsMessage(f, FARMER_CONTACTS[f.id]))}
                         </td>
                         <td className="px-3 py-2 text-right">
                           {r && statusMeta ? (

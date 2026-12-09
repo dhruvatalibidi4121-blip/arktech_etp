@@ -7,6 +7,16 @@
 export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000'
 export const USE_MOCK: boolean = String(import.meta.env.VITE_USE_MOCK ?? 'true') === 'true'
 
+/**
+ * SMS gateway selection for the demo:
+ *  - "mock"   -> fully simulated gateway (no external service, default)
+ *  - "twilio" -> POSTs to the local Twilio bridge (server/sms-bridge.mjs),
+ *                which relays real SMS through the Twilio REST API.
+ */
+export const SMS_MODE: 'mock' | 'twilio' =
+  String(import.meta.env.VITE_SMS_MODE ?? 'mock') === 'twilio' ? 'twilio' : 'mock'
+export const SMS_BRIDGE_URL: string = import.meta.env.VITE_SMS_BRIDGE_URL ?? 'http://localhost:8787'
+
 export const ENDPOINTS = {
   dashboard: '/api/dashboard',
   cropClassification: '/api/crop-classification',
@@ -50,11 +60,12 @@ export async function apiGet<T>(path: string, params?: Record<string, string | n
 }
 
 /** POST helper for future write operations (e.g. SMS dispatch). */
-export async function apiPost<T>(path: string, body: unknown): Promise<T> {
+export async function apiPost<T>(path: string, body: unknown, timeoutMs = TIMEOUT_MS): Promise<T> {
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
-    const res = await fetch(`${API_BASE_URL}${path}`, {
+    const url = path.startsWith('http') ? path : `${API_BASE_URL}${path}`
+    const res = await fetch(url, {
       method: 'POST',
       signal: controller.signal,
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },

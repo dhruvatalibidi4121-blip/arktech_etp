@@ -190,4 +190,6 @@ export interface SmsDispatchPayload {
   fieldIds: string[]
   messages: Record<string, string>
   senderId: string
+  /** Registered farmer contacts (phone is required by the SMS gateway) */
+  recipients: Record<string, { farmer: string; phone: string }>
 }

@@ -12,7 +12,7 @@ import type {
   SmsDispatchPayload,
   SmsDispatchResult,
 } from '../types'
-import { apiGet, apiPost, USE_MOCK, ENDPOINTS, demoDelay } from './client'
+import { apiGet, apiPost, USE_MOCK, SMS_MODE, SMS_BRIDGE_URL, ENDPOINTS, demoDelay } from './client'
 import {
   KPIS,
   CROP_SUMMARY,
@@ -112,15 +112,36 @@ export const getFields = (params: { location?: string } = {}) =>
   )
 
 /**
- * SMS dispatch. Mock mode simulates a gateway (per-message latency + delivery
- * receipts). In production the FastAPI backend relays to the configured SMS
- * gateway (e.g. Twilio / government DLT-registered route) and returns receipts.
+ * SMS dispatch.
+ *  - VITE_SMS_MODE=twilio -> relays through the local Twilio bridge
+ *    (server/sms-bridge.mjs), which calls the Twilio REST API and returns
+ *    real per-message receipts (queued/sent/failed + Twilio SID).
+ *  - otherwise -> simulated gateway (per-message latency + receipts) so the
+ *    demo always works; when the FastAPI backend is live it relays to the
+ *    production DLT-registered SMS route.
  */
-export const dispatchSmsAdvisories = (payload: SmsDispatchPayload) =>
-  withMock(
-    () => simulateSmsDispatch(payload),
-    () => apiPost<SmsDispatchResult[]>(ENDPOINTS.smsDispatch, payload),
-  )
+export async function dispatchSmsAdvisories(payload: SmsDispatchPayload): Promise<SmsDispatchResult[]> {
+  if (SMS_MODE === 'twilio') {
+    try {
+      return await apiPost<SmsDispatchResult[]>(
+        `${SMS_BRIDGE_URL}${ENDPOINTS.smsDispatch}`,
+        payload,
+        20000,
+      )
+    } catch (err) {
+      console.warn('[ARKTECH] Twilio bridge unavailable, falling back to simulated gateway:', err)
+    }
+  }
+  if (!USE_MOCK) {
+    try {
+      return await apiPost<SmsDispatchResult[]>(ENDPOINTS.smsDispatch, payload)
+    } catch (err) {
+      console.warn('[ARKTECH] API unavailable, using simulated gateway:', err)
+    }
+  }
+  await demoDelay()
+  return simulateSmsDispatch(payload)
+}
 
 /** Deterministic-ish gateway simulation: ~92% delivered, ~5% queued, ~3% failed */
 function simulateSmsDispatch(payload: SmsDispatchPayload): SmsDispatchResult[] {
