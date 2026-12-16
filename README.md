@@ -35,6 +35,11 @@ ARKTECH is an AI-driven agricultural monitoring and decision-support dashboard u
 - **API Client**: REST / FastAPI integration with fallback mock telemetry for standalone preview
 
 ---
+## 🚀 Future Scope
+- Weather-based irrigation predictions.
+- Crop yield forecasting.
+- Automated irrigation scheduling.
+- Mobile application for farmers.
 
 ## 🚀 Getting Started
 
