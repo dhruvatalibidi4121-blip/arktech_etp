@@ -32,7 +32,6 @@ ARKTECH is an agricultural monitoring and decision-support dashboard that combin
 - Recharts and Lucide React
 - REST client with an optional FastAPI backend
 
-## Getting started
 
 ### Prerequisites
 
@@ -69,7 +68,7 @@ To preview a production build locally, run npm run preview.
 
 The optional SMS bridge is started with npm run sms-bridge. Configure its environment variables from .env.example before connecting it to an SMS provider. Keep real credentials in your local .env file and never commit them.
 
-## Contributing
+
 
 Create a feature branch, make a focused change, and run the lint and build commands before opening a pull request. See [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution workflow.
 
