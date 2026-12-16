@@ -85,6 +85,12 @@ Visit [http://localhost:5173](http://localhost:5173) in your browser.
 npm run build
 npm run preview
 ```
+## Team Members
+- **Dhruva** (`dhruvatalibidi4121-blip`)
+- **Disha K V** (`dishakv8`)
+- **Diya Rao** (`deeyawork28`)
+- **Misha** (`fathimamisha`)
+- **Diya Sashi** (`diya-231`)
 
 ---
 
