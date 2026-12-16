@@ -5,6 +5,13 @@
 ARKTECH is an AI-driven agricultural monitoring and decision-support dashboard utilizing multi-temporal Copernicus Sentinel-2 MSI, Sentinel-1 C-SAR, and Landsat 8/9 Earth observation data fused with deep learning models to deliver field-level crop analytics, stress detection, and precision irrigation advisories.
 
 ---
+## 🎯 Project Objectives
+
+- Enable data-driven agricultural decision-making through satellite-based monitoring.
+- Identify crop health variations and moisture stress using vegetation and water indices.
+- Support efficient water resource management through field-specific irrigation advisories.
+- Provide an interactive platform for visualizing satellite imagery and agricultural insights.
+- Help farmers and agricultural stakeholders make informed decisions using AI-powered analytics.
 
 ## 🌟 Key Features
 
